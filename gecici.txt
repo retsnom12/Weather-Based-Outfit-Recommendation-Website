@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WhatShouldIWear</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #1e3c72, #2a5298);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      animation: fadeDown 1s ease-out forwards;
+    }
+
+    .weather-box {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+      animation: fadeUp 1.5s ease-out forwards;
+      text-align: center;
+    }
+
+    .weather-box h2 {
+      font-size: 2rem;
+    }
+
+    .weather-box p {
+      font-size: 1.2rem;
+      margin: 0.5rem 0;
+    }
+
+    .loader {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      background: black;
+      color: white;
+      font-size: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeOut 2s ease-in 2s forwards;
+      z-index: 10;
+    }
+
+    @keyframes fadeOut {
+      to {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-50px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="loader">W</div>
+
+  <h1>WhatShouldIWear</h1>
+  <div class="weather-box" id="weatherBox">
+    <h2>Yükleniyor...</h2>
+  </div>
+
+  <script>
+    const apiKey = "b4d5c9b3e0f34395a3c105502252607";
+
+    async function getWeather(lat, lon) {
+      try {
+        const response = await fetch(`https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${lat},${lon}&aqi=no`);
+        const data = await response.json();
+        showWeather(data);
+      } catch (error) {
+        document.getElementById("weatherBox").innerHTML = "<h2>Couldn't fetch weather.</h2>";
+      }
+    }
+
+    function showWeather(data) {
+      const { location, current } = data;
+      const box = document.getElementById("weatherBox");
+      let outfitSuggestion = "";
+
+      const temp = current.temp_c;
+
+      if (temp < 10) {
+        outfitSuggestion = "Kalın mont, atkı ve eldiven giy!";
+      } else if (temp < 20) {
+        outfitSuggestion = "Hafif mont ve uzun kollu ideal.";
+      } else if (temp < 28) {
+        outfitSuggestion = "Tişört + kot kombini güzel gider.";
+      } else {
+        outfitSuggestion = "Şort ve ince kıyafetlerle serin kal!";
+      }
+
+      box.innerHTML = `
+        <h2>${location.name}, ${location.country}</h2>
+        <p><strong>Sıcaklık:</strong> ${temp}°C</p>
+        <p><strong>Hava:</strong> ${current.condition.text}</p>
+        <p><strong>Ne Giymeliyim?</strong><br>${outfitSuggestion}</p>
+      `;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        getWeather(lat, lon);
+      },
+      (error) => {
+        document.getElementById("weatherBox").innerHTML = "<h2>Konum alınamadı.</h2>";
+      }
+    );
+  </script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ne Giymeliyim?</title>
+
+  <!-- Google Fonts - Fredoka One -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Fredoka One', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Arka plan animasyonları */
+    @keyframes warmGradient {
+      0%, 100% {
+        background: linear-gradient(135deg, #f6d365, #fda085);
+      }
+      50% {
+        background: linear-gradient(135deg, #fda085, #f6d365);
+      }
+    }
+
+    @keyframes mildGradient {
+      0%, 100% {
+        background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+      }
+      50% {
+        background: linear-gradient(135deg, #c2e9fb, #a1c4fd);
+      }
+    }
+
+    @keyframes coolGradient {
+      0%, 100% {
+        background: linear-gradient(135deg, #89f7fe, #66a6ff);
+      }
+      50% {
+        background: linear-gradient(135deg, #66a6ff, #89f7fe);
+      }
+    }
+
+    @keyframes coldGradient {
+      0%, 100% {
+        background: linear-gradient(135deg, #d7d2cc, #304352);
+      }
+      50% {
+        background: linear-gradient(135deg, #304352, #d7d2cc);
+      }
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 20px;
+      margin: 0;
+      /* default background */
+      background: linear-gradient(to bottom, #cce3f0, #ffffff);
+      transition: background 1s ease;
+    }
+
+    /* Sıcaklık sınıfları */
+    body.warm {
+      animation: warmGradient 10s ease infinite;
+    }
+
+    body.mild {
+      animation: mildGradient 10s ease infinite;
+    }
+
+    body.cool {
+      animation: coolGradient 10s ease infinite;
+    }
+
+    body.cold {
+      animation: coldGradient 10s ease infinite;
+    }
+
+    .loader {
+      font-size: 100px;
+      font-weight: bold;
+      animation: pulse 1.5s infinite ease-in-out;
+      color: #3a3a3a;
+      margin-top: 20vh;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.2; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0.2; transform: scale(1); }
+    }
+
+    .container {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .info {
+      font-size: 40px;
+      color: #222;
+      font-weight: 700; /* Kalınlaştırıldı */
+      text-shadow:
+        0 0 2px rgba(0,0,0,0.15),
+        1px 1px 1px rgba(0,0,0,0.2);
+    }
+
+    .label {
+      font-weight: 800; /* Başlık daha kalın */
+      margin-top: 16px;
+      font-size: 48px;
+      text-shadow:
+        0 0 3px rgba(0,0,0,0.25),
+        1px 1px 2px rgba(0,0,0,0.3);
+    }
+
+    #manualInput {
+      margin-top: 30px;
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    button {
+      background-color: #0066cc;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    button:hover {
+      background-color: #004e99;
+    }
+  </style>
+</head>
+<body>
+  <div class="loader" id="loader">W</div>
+
+  <div class="container" id="container">
+    <div class="info" id="locationText"></div>
+    <div class="info" id="temperatureText"></div>
+    <div class="info label" id="labelSuggestion"></div>
+    <div class="info" id="outfitSuggestion"></div>
+
+    <div id="manualInput">
+      <input type="text" id="cityInput" placeholder="Şehir gir..." />
+      <button onclick="getWeatherByCity()">Konum Gir</button>
+    </div>
+  </div>
+
+  <script>
+    const apiKey = 'b558fb505d402f0488701c09228ce701'; // BURAYA KENDİ API KEY'İNİ YAZ
+
+    const loader = document.getElementById('loader');
+    const container = document.getElementById('container');
+    const locationText = document.getElementById('locationText');
+    const temperatureText = document.getElementById('temperatureText');
+    const outfitSuggestion = document.getElementById('outfitSuggestion');
+    const labelSuggestion = document.getElementById('labelSuggestion');
+
+    function showContent() {
+      loader.style.display = 'none';
+      container.style.display = 'flex';
+    }
+
+    function getSuggestion(temp, lang) {
+      if (lang === 'tr') {
+        if (temp >= 30) return "Tişört, şort, güneş gözlüğü";
+        if (temp >= 20) return "İnce uzun kollu veya tişört";
+        if (temp >= 10) return "Hırka veya ince mont";
+        if (temp >= 0) return "Kaban veya kalın mont";
+        return "Atkı, bere, eldiven şart!";
+      } else {
+        if (temp >= 30) return "T-shirt, shorts, sunglasses";
+        if (temp >= 20) return "Light long sleeve or t-shirt";
+        if (temp >= 10) return "Cardigan or light jacket";
+        if (temp >= 0) return "Coat or thick jacket";
+        return "Scarf, hat and gloves are a must!";
+      }
+    }
+
+    function setBackgroundByTemp(temp) {
+      document.body.classList.remove('warm', 'mild', 'cool', 'cold');
+
+      if (temp >= 30) {
+        document.body.classList.add('warm');
+      } else if (temp >= 20) {
+        document.body.classList.add('mild');
+      } else if (temp >= 10) {
+        document.body.classList.add('cool');
+      } else {
+        document.body.classList.add('cold');
+      }
+    }
+
+    function setWeatherDisplay(city, temp, countryCode) {
+      const lang = countryCode === 'TR' ? 'tr' : 'en';
+      locationText.innerText = `${city}, ${countryCode}`;
+      temperatureText.innerText = `${temp.toFixed(1)}°C`;
+      labelSuggestion.innerText = lang === 'tr' ? 'Ne giymeliyim?' : 'What should I wear?';
+      outfitSuggestion.innerText = getSuggestion(temp, lang);
+
+      setBackgroundByTemp(temp);
+
+      showContent();
+    }
+
+    async function fetchWeather(lat, lon) {
+      try {
+        const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`);
+        const data = await res.json();
+        const temp = data.main.temp;
+        const city = data.name;
+        const country = data.sys.country;
+        setWeatherDisplay(city, temp, country);
+      } catch (err) {
+        loader.innerText = 'Could not fetch weather.';
+      }
+    }
+
+    async function getWeatherByCity() {
+      const city = document.getElementById('cityInput').value.trim();
+      if (!city) return;
+      loader.style.display = 'block';
+      container.style.display = 'none';
+      loader.innerText = 'W';
+      try {
+        const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${apiKey}`);
+        const data = await res.json();
+        const temp = data.main.temp;
+        const cityName = data.name;
+        const country = data.sys.country;
+        setWeatherDisplay(cityName, temp, country);
+      } catch (err) {
+        loader.innerText = 'Could not fetch weather.';
+      }
+    }
+
+    function getLocationWeather() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const { latitude, longitude } = position.coords;
+            fetchWeather(latitude, longitude);
+          },
+          () => {
+            loader.innerText = 'Konum alınamadı.';
+          }
+        );
+      } else {
+        loader.innerText = 'Geolocation desteklenmiyor.';
+      }
+    }
+
+    window.onload = () => {
+      setTimeout(() => {
+        getLocationWeather();
+      }, 2000);
+    };
+  </script>
+</body>
+</html>
